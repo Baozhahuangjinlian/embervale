@@ -1,5 +1,10 @@
-// A working best-game-01 entry (Node 22, standard library only): the game is this directory's
-// game/ folder, plain static files a desktop browser loads offline (game/index.html and its ES
+// EMBERVALE — a three.js open-world island game: wander a sea-girt isle of
+// six landmarks, carry a letter-road quest from harbour to hilltop relighting
+// the beacons one by one, ride the horse across the meadows, sail the boat
+// around the coast, and gather twelve star shards scattered off the path.
+// The game itself is plain static files under game/ that a desktop browser
+// loads offline; this program copies game/ and screenshots/ to the output
+// directory and writes dossier.json describing the entry.
 // modules, no library and no network request), and the program hands it in. It copies game/ and
 // screenshots/ from beside this file to /output and writes /output/dossier.json, the summary the
 // judge reads, with the vendored make.fun library. A starting point, not a winner: Block Dodger, a
