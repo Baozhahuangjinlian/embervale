@@ -1,0 +1,73 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>✦</text></svg>">
+<title>EMBERVALE — the island that remembers every road you walk</title>
+<style>
+  html,body{margin:0;height:100%;overflow:hidden;background:#0e1a26;font-family:Georgia,'Times New Roman',serif;color:#fff8ea}
+  #game{position:fixed;inset:0;display:block}
+  .panel{background:linear-gradient(160deg,rgba(24,32,44,.88),rgba(24,32,44,.72));border:1px solid rgba(255,214,140,.55);border-radius:12px;box-shadow:0 6px 24px rgba(0,0,0,.45);backdrop-filter:blur(3px)}
+  #quest{position:fixed;top:14px;left:14px;padding:10px 14px 11px;max-width:340px;z-index:5}
+  #quest h1{margin:0;font-size:21px;letter-spacing:3px;color:#ffd98c}
+  #quest .hook{font-size:12.5px;font-style:italic;color:#ffe9bd;margin:2px 0 8px}
+  #objective{font-size:15.5px;line-height:1.35}
+  #objective b{color:#ffd98c}
+  #stats{margin-top:7px;font-size:13px;color:#cfe6ff;display:flex;gap:14px}
+  #compass{position:fixed;top:14px;left:50%;transform:translateX(-50%);width:380px;height:30px;z-index:5;overflow:hidden}
+  #compass canvas{width:100%;height:100%;display:block}
+  #minimapWrap{position:fixed;left:14px;bottom:14px;padding:7px;z-index:5}
+  #minimap{display:block;border-radius:8px}
+  #minimapWrap .cap{font-size:11px;text-align:center;color:#ffe9bd;margin-top:4px;letter-spacing:1px}
+  #controls{position:fixed;right:14px;bottom:14px;padding:9px 13px;font-size:12.5px;line-height:1.65;z-index:5;color:#e8f2ff}
+  #controls b{color:#ffd98c;font-family:monospace}
+  #dialogue{position:fixed;left:50%;bottom:96px;transform:translateX(-50%);width:min(640px,86vw);padding:13px 18px 12px;z-index:6;display:none}
+  #dialogue .who{color:#ffd98c;font-size:14px;letter-spacing:2px;margin-bottom:4px}
+  #dialogue .line{font-size:17px;line-height:1.45}
+  #dialogue .next{font-size:12px;color:#cfe6ff;margin-top:7px;text-align:right}
+  #toast{position:fixed;top:19%;left:50%;transform:translateX(-50%);padding:12px 26px;font-size:21px;letter-spacing:1px;color:#ffe9bd;z-index:7;display:none;text-align:center}
+  #prompt{position:fixed;left:50%;bottom:52px;transform:translateX(-50%);padding:7px 16px;font-size:15px;z-index:6;display:none}
+  #prompt b{color:#ffd98c;font-family:monospace}
+  #bigmap{position:fixed;inset:0;background:rgba(8,16,26,.55);z-index:8;display:none;align-items:center;justify-content:center}
+  #bigmap .sheet{padding:16px 18px 10px}
+  #bigmap h2{margin:0 0 8px;text-align:center;letter-spacing:4px;color:#ffd98c;font-size:22px}
+  #title{position:fixed;inset:0;z-index:9;display:flex;flex-direction:column;align-items:center;justify-content:center;background:radial-gradient(ellipse at 50% 65%,transparent 30%,rgba(6,12,20,.55) 100%)}
+  #title h1{font-size:76px;margin:0;letter-spacing:14px;color:#ffe9bd;text-shadow:0 4px 30px rgba(0,0,0,.7),0 0 60px rgba(255,180,80,.35)}
+  #title p{font-size:19px;font-style:italic;color:#fff3d6;text-shadow:0 2px 12px #000;margin:10px 0 4px}
+  #title .sub{font-size:14.5px;color:#d9ecff;text-shadow:0 2px 10px #000}
+  #startBtn{margin-top:26px;font-family:inherit;font-size:19px;letter-spacing:2px;padding:13px 42px;border-radius:999px;border:1px solid #ffd98c;background:linear-gradient(180deg,#b4641e,#8a4a12);color:#fff8ea;cursor:pointer;box-shadow:0 8px 28px rgba(0,0,0,.5)}
+  #startBtn:hover{filter:brightness(1.15)}
+  #vignette{position:fixed;inset:0;pointer-events:none;z-index:4;background:radial-gradient(ellipse at center,transparent 62%,rgba(4,10,18,.38) 100%)}
+</style>
+</head>
+<body>
+<canvas id="game" aria-label="Embervale, an open world island: walk, ride and sail between six landmarks, delivering letters to relight its beacons"></canvas>
+<div id="vignette"></div>
+<div id="quest" class="panel">
+  <h1>EMBERVALE</h1>
+  <div class="hook">The island that remembers every road you walk.</div>
+  <div id="objective"></div>
+  <div id="stats"><span id="beacons"></span><span id="shards"></span><span id="clock"></span></div>
+</div>
+<div id="compass" class="panel"><canvas id="compassCv" width="760" height="60"></canvas></div>
+<div id="minimapWrap" class="panel"><canvas id="minimap" width="196" height="196"></canvas><div class="cap">EMBERVALE · press M for the map</div></div>
+<div id="controls" class="panel">
+  <b>W A S D</b> walk · <b>Shift</b> run · <b>Space</b> jump<br>
+  <b>Mouse drag</b> look · <b>Wheel</b> zoom · <b>E</b> talk / ride / sail<br>
+  <b>M</b> map · <b>F</b> lantern · follow the golden route
+</div>
+<div id="dialogue" class="panel"><div class="who"></div><div class="line"></div><div class="next">press E ▸</div></div>
+<div id="toast" class="panel"></div>
+<div id="prompt" class="panel"></div>
+<div id="bigmap"><div class="sheet panel"><h2>✦ MAP OF EMBERVALE ✦</h2><canvas id="bigmapCv" width="760" height="760"></canvas></div></div>
+<div id="title">
+  <h1>EMBERVALE</h1>
+  <p>Every road you walk, the island remembers — and relights.</p>
+  <div class="sub">Six landmarks · one letter-road · ride the horse, sail the boat, gather 12 star shards</div>
+  <button id="startBtn">▶ &nbsp;BEGIN THE ROAD</button>
+</div>
+<script src="./vendor/three.min.js"></script>
+<script type="module" src="./src/main.js"></script>
+</body>
+</html>
