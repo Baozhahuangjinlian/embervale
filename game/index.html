@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>✦</text></svg>">
-<title>EMBERVALE — the island that remembers every road you walk</title>
+<title>EMBERVALE — every road you walk stays gold: 14 landmarks, 12 beacons, 24 quests, race the rival courier</title>
 <style>
   html,body{margin:0;height:100%;overflow:hidden;background:#0e1a26;font-family:Georgia,'Times New Roman',serif;color:#fff8ea}
   #game{position:fixed;inset:0;display:block}
@@ -20,7 +20,7 @@
   #minimapWrap{position:fixed;left:14px;bottom:14px;padding:7px;z-index:5}
   #minimap{display:block;border-radius:8px}
   #minimapWrap .cap{font-size:11px;text-align:center;color:#ffe9bd;margin-top:4px;letter-spacing:1px}
-  #controls{position:fixed;right:14px;bottom:14px;padding:9px 13px;font-size:12.5px;line-height:1.65;z-index:5;color:#e8f2ff}
+  #controls{position:fixed;right:14px;bottom:66px;padding:9px 13px;font-size:12.5px;line-height:1.65;z-index:5;color:#e8f2ff}
   #controls b{color:#ffd98c;font-family:monospace}
   #dialogue{position:fixed;left:50%;bottom:96px;transform:translateX(-50%);width:min(640px,86vw);padding:13px 18px 12px;z-index:6;display:none}
   #dialogue .who{color:#ffd98c;font-size:14px;letter-spacing:2px;margin-bottom:4px}
@@ -30,7 +30,8 @@
   #prompt{position:fixed;left:50%;bottom:52px;transform:translateX(-50%);padding:7px 16px;font-size:15px;z-index:6;display:none}
   #prompt b{color:#ffd98c;font-family:monospace}
   #bigmap{position:fixed;inset:0;background:rgba(8,16,26,.55);z-index:8;display:none;align-items:center;justify-content:center}
-  #bigmap .sheet{padding:16px 18px 10px}
+  #bigmap .sheet{padding:14px 18px 8px}
+  #bigmapCv{max-height:calc(100vh - 118px);width:auto}
   #bigmap h2{margin:0 0 8px;text-align:center;letter-spacing:4px;color:#ffd98c;font-size:22px}
   #title{position:fixed;inset:0;z-index:9;display:flex;flex-direction:column;align-items:center;justify-content:center;background:radial-gradient(ellipse at 50% 65%,transparent 30%,rgba(6,12,20,.55) 100%)}
   #title h1{font-size:76px;margin:0;letter-spacing:14px;color:#ffe9bd;text-shadow:0 4px 30px rgba(0,0,0,.7),0 0 60px rgba(255,180,80,.35)}
@@ -39,23 +40,43 @@
   #startBtn{margin-top:26px;font-family:inherit;font-size:19px;letter-spacing:2px;padding:13px 42px;border-radius:999px;border:1px solid #ffd98c;background:linear-gradient(180deg,#b4641e,#8a4a12);color:#fff8ea;cursor:pointer;box-shadow:0 8px 28px rgba(0,0,0,.5)}
   #startBtn:hover{filter:brightness(1.15)}
   #vignette{position:fixed;inset:0;pointer-events:none;z-index:4;background:radial-gradient(ellipse at center,transparent 62%,rgba(4,10,18,.38) 100%)}
+  #counts{position:fixed;left:50%;bottom:14px;transform:translateX(-50%);padding:8px 20px;font-size:13.5px;letter-spacing:.3px;color:#e8f2ff;z-index:5;white-space:nowrap}
+  #counts b{color:#ffd98c}
+  #rival{position:fixed;top:14px;right:14px;width:252px;padding:9px 13px 11px;z-index:5}
+  #rivalLabel{font-size:12.5px;letter-spacing:.6px;color:#e8f2ff;margin-bottom:6px}
+  #rivalLabel b{color:#ffd98c}
+  .rbar{height:9px;border-radius:5px;background:rgba(255,255,255,.14);overflow:hidden;margin-top:4px}
+  .rbar>div{height:100%;border-radius:5px;transition:width .6s}
+  #rivalYou{background:linear-gradient(90deg,#e07a3c,#ffd98c)}
+  #rivalWren{background:linear-gradient(90deg,#3d7ac9,#8fc8ff)}
+  .choices{margin-top:10px;display:flex;flex-direction:column;gap:6px}
+  .choice{background:rgba(255,214,140,.1);border:1px solid rgba(255,214,140,.4);border-radius:8px;padding:7px 12px;font-size:15.5px}
+  .choice b{color:#ffd98c;font-family:monospace;margin-right:6px}
+  .choice span{color:#cfe6ff;font-size:13.5px}
 </style>
 </head>
 <body>
-<canvas id="game" aria-label="Embervale, an open world island: walk, ride and sail between six landmarks, delivering letters to relight its beacons"></canvas>
+<canvas id="game" aria-label="Embervale, an open world island: fourteen landmarks across six districts, walk ride sail and glide between them, delivering twelve letters to relight twelve beacons while racing the rival courier Wren"></canvas>
 <div id="vignette"></div>
 <div id="quest" class="panel">
   <h1>EMBERVALE</h1>
-  <div class="hook">The island that remembers every road you walk.</div>
+  <div class="hook">Every road you walk stays gold — but Wren is racing you for it.</div>
   <div id="objective"></div>
   <div id="stats"><span id="beacons"></span><span id="shards"></span><span id="clock"></span></div>
 </div>
+<div id="rival" class="panel">
+  <div id="rivalLabel">✉ LETTER-ROAD RACE — You <b>0/12</b> · Wren <b>0/12</b></div>
+  <div class="rbar"><div id="rivalYou" style="width:0%"></div></div>
+  <div class="rbar"><div id="rivalWren" style="width:0%"></div></div>
+</div>
+<div id="counts" class="panel">⌂ Landmarks <b>0/14</b> · ✦ Beacons <b>0/12</b> · ✉ Letters <b>0/12</b> · ⚑ Errands <b>0/12</b> · ★ Shards <b>0/36</b> · ✧ Relics <b>0/12</b> · 🗺 Districts <b>0/6</b></div>
 <div id="compass" class="panel"><canvas id="compassCv" width="760" height="60"></canvas></div>
 <div id="minimapWrap" class="panel"><canvas id="minimap" width="196" height="196"></canvas><div class="cap">EMBERVALE · press M for the map</div></div>
 <div id="controls" class="panel">
-  <b>W A S D</b> walk · <b>Shift</b> run · <b>Space</b> jump<br>
+  <b>W A S D</b> walk · <b>Shift</b> run / gallop · <b>Space</b> jump<br>
   <b>Mouse drag</b> look · <b>Wheel</b> zoom · <b>E</b> talk / ride / sail<br>
-  <b>M</b> map · <b>F</b> lantern · follow the golden route
+  <b>G</b> glider (from high places) · <b>M</b> map · <b>F</b> lantern<br>
+  follow the golden route — outrun Wren 🐎
 </div>
 <div id="dialogue" class="panel"><div class="who"></div><div class="line"></div><div class="next">press E ▸</div></div>
 <div id="toast" class="panel"></div>
@@ -63,8 +84,8 @@
 <div id="bigmap"><div class="sheet panel"><h2>✦ MAP OF EMBERVALE ✦</h2><canvas id="bigmapCv" width="760" height="760"></canvas></div></div>
 <div id="title">
   <h1>EMBERVALE</h1>
-  <p>Every road you walk, the island remembers — and relights.</p>
-  <div class="sub">Six landmarks · one letter-road · ride the horse, sail the boat, gather 12 star shards</div>
+  <p>Every road you walk stays gold — but Wren the rival courier is racing you for it.</p>
+  <div class="sub">14 landmarks · 6 districts · 12 beacons · 24 quests · 36 star shards · 12 relics · ride, sail &amp; glide</div>
   <button id="startBtn">▶ &nbsp;BEGIN THE ROAD</button>
 </div>
 <script src="./vendor/three.min.js"></script>

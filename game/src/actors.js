@@ -1,7 +1,8 @@
 // actors.js — everyone who moves: the letter-carrier hero with a swinging
-// lantern, her horse Bramble, the sailboat, named NPCs at each landmark,
-// wandering villagers, grazing sheep, circling gulls and drifting clouds.
-import { place, SHARDS } from './places.js';
+// lantern, her horse Bramble, the sailboat, the glider, thirteen named
+// keepers at the landmarks, wandering villagers, grazing sheep, circling
+// gulls, drifting clouds, thirty-six star shards and twelve named relics.
+import { place, SHARDS, RELICS } from './places.js';
 import { groundHeight, padHeight } from './terrain.js';
 import { nameSprite } from './landmarks.js';
 
@@ -102,7 +103,7 @@ export function makeBoat() {
   sailShape.moveTo(0, 0); sailShape.lineTo(0, 7.4); sailShape.quadraticCurveTo(2.6, 3.6, 3.9, 0.4); sailShape.lineTo(0, 0);
   const sail = new THREE.Mesh(new THREE.ShapeGeometry(sailShape),
     lam(0xfff3d6, { side: THREE.DoubleSide }));
-  sail.position.set(0.15, 2.1, 0); sail.castShadow = true; g.add(sail);
+  sail.position.set(0.15, 1.9, 0); sail.scale.set(1.3, 1.18, 1); sail.castShadow = true; g.add(sail);
   const stripe = new THREE.Mesh(new THREE.BoxGeometry(0.1, 1.1, 0.05), lam(0xc94f3d));
   stripe.position.set(1.15, 4.6, 0.03); stripe.rotation.z = 0.5; g.add(stripe);
   const flag = new THREE.Mesh(new THREE.BoxGeometry(1.5, 0.55, 0.06), lam(0xffd98c));
@@ -112,14 +113,21 @@ export function makeBoat() {
   return { group: g, sail, flag };
 }
 
-// Named keepers at each landmark + villagers who wander the plaza.
+// Named keepers at each landmark + villagers who wander the plaza and market.
 export const KEEPERS = [
-  { name: 'Elder Mira',    at: 'village',    dx: 4,   dz: 5,   coat: 0x6b4a8a, hat: 0xffd98c },
-  { name: 'Keeper Ansel',  at: 'lighthouse', dx: 3,   dz: 6,   coat: 0xc94f3d, hat: 0x3a4654 },
-  { name: 'Miller Bram',   at: 'windmill',   dx: 5,   dz: 4,   coat: 0x7a8a4a, hat: 0xe0b84d },
-  { name: 'Warden Sera',   at: 'castle',     dx: 3,   dz: 13,  coat: 0x4a5a8a, hat: 0xc9b8ff },
-  { name: 'Oracle Lume',   at: 'shrine',     dx: 4.5, dz: 3,   coat: 0x2a7a9c, hat: 0x8fe3ff },
-  { name: 'Captain Rho',   at: 'harbor',     dx: 2,   dz: 8,   coat: 0x3d7a8a, hat: 0xfff3d6 },
+  { name: 'Elder Mira',      at: 'village',    dx: 4,   dz: 5,   coat: 0x6b4a8a, hat: 0xffd98c },
+  { name: 'Keeper Ansel',    at: 'lighthouse', dx: 3,   dz: 6,   coat: 0xc94f3d, hat: 0x3a4654 },
+  { name: 'Miller Bram',     at: 'windmill',   dx: 5,   dz: 4,   coat: 0x7a8a4a, hat: 0xe0b84d },
+  { name: 'Warden Sera',     at: 'castle',     dx: 3,   dz: 13,  coat: 0x4a5a8a, hat: 0xc9b8ff },
+  { name: 'Oracle Lume',     at: 'shrine',     dx: 4.5, dz: 3,   coat: 0x2a7a9c, hat: 0x8fe3ff },
+  { name: 'Captain Rho',     at: 'harbor',     dx: 2,   dz: 8,   coat: 0x3d7a8a, hat: 0xfff3d6 },
+  { name: 'Astronomer Ilya', at: 'observatory', dx: 4,  dz: 6,   coat: 0x2c3a6e, hat: 0xa8c8ff },
+  { name: 'Cartographer Ash', at: 'ruins',     dx: 5,   dz: 8,   coat: 0x8a6a3a, hat: 0xe8d8a8 },
+  { name: 'Foreman Dain',    at: 'quarry',     dx: -6,  dz: 12,  coat: 0x9a5a34, hat: 0xe09a6a },
+  { name: 'Ranger Holt',     at: 'lodge',      dx: 3,   dz: 7,   coat: 0x3d6b3a, hat: 0x7ac98a },
+  { name: 'Sister Maren',    at: 'chapel',     dx: 3,   dz: 10,  coat: 0xe8f0ee, hat: 0x5e8a7a },
+  { name: 'Farmer Tilda',    at: 'farm',       dx: 4,   dz: 9,   coat: 0xc93d8a, hat: 0xffb0c8 },
+  { name: 'Trader Noor',     at: 'market',     dx: 0,   dz: 4,   coat: 0xb8860b, hat: 0xffd76a },
 ];
 export function buildPeople(scene) {
   const keepers = KEEPERS.map(k => {
@@ -175,21 +183,22 @@ export function buildAnimals(scene) {
                  r: 26 + (i % 5) * 9, h: 34 + (i % 4) * 7, speed: 0.11 + (i % 3) * 0.03, phase: i * 1.9 });
   }
   const clouds = [];
-  const cloudMat = lam(0xffffff, { transparent: true, opacity: 0.88 });
+  const cloudMat = lam(0xffffff, { transparent: true, opacity: 0.5 });
   for (let i = 0; i < 16; i++) {
     const g = new THREE.Group();
     for (let j = 0; j < 4; j++) {
-      const puff = new THREE.Mesh(new THREE.IcosahedronGeometry(6 + j * 2.2, 1), cloudMat);
+      const puff = new THREE.Mesh(new THREE.IcosahedronGeometry(6 + j * 2.2, 2), cloudMat);
       puff.position.set(j * 7 - 10, (j % 2) * 2.4, (j % 3) * 3 - 3);
-      puff.scale.y = 0.45; g.add(puff);
+      puff.scale.y = 0.36; g.add(puff);
     }
-    g.position.set((i * 173) % 720 - 360, 105 + (i % 5) * 13, (i * 211) % 720 - 360);
+    const ca = i * 2.39996, cr = 300 + (i % 4) * 45;
+    g.position.set(Math.cos(ca) * cr, 152 + (i % 5) * 16, Math.sin(ca) * cr);
     scene.add(g); clouds.push(g);
   }
   return { sheep, gulls, clouds };
 }
 
-// Star shards hover and spin; some sit on roofs and the peak.
+// Star shards hover and spin; the ones over roofs and the peak float high.
 export function buildShards(scene) {
   return SHARDS.map(([x, z], i) => {
     const g = new THREE.Group();
@@ -199,9 +208,60 @@ export function buildShards(scene) {
     const halo = new THREE.Mesh(new THREE.TorusGeometry(1.5, 0.09, 8, 24),
       new THREE.MeshBasicMaterial({ color: 0xffe9bd, transparent: true, opacity: 0.75 }));
     halo.rotation.x = Math.PI / 2.4; g.add(halo);
-    const lift = i === 1 ? 35 : i === 3 ? 21 : i === 4 ? 26 : 3.2;
+    const lift = i === 0 ? 4 : i === 1 ? 35 : i === 3 ? 21 : i === 4 ? 26 : i === 6 ? 24 : 3.2;
     g.position.set(x, groundHeight(x, z) + lift, z);
     scene.add(g);
     return { group: g, star, halo, x, z, y: g.position.y, taken: false, phase: i * 1.3 };
   });
+}
+
+// Twelve named relics on stone plinths, each with a floating name — the
+// island's museum, scattered where only a wanderer finds it.
+export function buildRelics(scene) {
+  return RELICS.map(r => {
+    const g = new THREE.Group();
+    const plinth = new THREE.Mesh(new THREE.CylinderGeometry(1.5, 1.9, 1.6, 9), lam(0x9a948a));
+    plinth.position.y = 0.8; plinth.castShadow = true; g.add(plinth);
+    const gem = new THREE.Mesh(new THREE.OctahedronGeometry(0.95),
+      lam(0xc9a2ff, { emissive: 0x6a3acc, transparent: true, opacity: 0.95 }));
+    gem.scale.y = 1.6; gem.position.y = 3.1; g.add(gem);
+    const halo = new THREE.Mesh(new THREE.TorusGeometry(1.7, 0.09, 8, 26),
+      new THREE.MeshBasicMaterial({ color: 0xd8bcff, transparent: true, opacity: 0.8 }));
+    halo.rotation.x = Math.PI / 2.3; halo.position.y = 3.1; g.add(halo);
+    const label = nameSprite(`✧ ${r.name}`, '#d8bcff');
+    label.scale.set(17, 3.2, 1); label.position.y = 6.2; g.add(label);
+    const y = groundHeight(r.x, r.z);
+    g.position.set(r.x, y, r.z);
+    scene.add(g);
+    return { group: g, gem, halo, name: r.name, x: r.x, z: r.z, y, taken: false, phase: Math.random() * 9 };
+  });
+}
+
+// The letter-carrier's glider: canvas wings on a spruce frame, launched from
+// the castle wall, the observatory dome or Mount Cinder's shoulder.
+export function makeGlider() {
+  const g = new THREE.Group();
+  const wingMat = lam(0xe07a3c, { side: THREE.DoubleSide });
+  const wingShape = new THREE.Shape();
+  wingShape.moveTo(0, 1.9); wingShape.quadraticCurveTo(4.6, 1.2, 7.4, -1.6);
+  wingShape.quadraticCurveTo(3.6, -0.7, 0, -1.15); wingShape.lineTo(0, 1.9);
+  for (const s of [-1, 1]) {
+    const wing = new THREE.Mesh(new THREE.ShapeGeometry(wingShape), wingMat);
+    wing.rotation.x = -Math.PI / 2;
+    wing.scale.x = s;
+    wing.castShadow = true;
+    g.add(wing);
+    const spar = new THREE.Mesh(new THREE.CylinderGeometry(0.09, 0.09, 7.6, 6), lam(0x6b4a2a));
+    spar.rotation.z = Math.PI / 2; spar.rotation.y = s * 0.32;
+    spar.position.set(s * 3.6, 0.06, 0.15);
+    g.add(spar);
+  }
+  const keel = new THREE.Mesh(new THREE.BoxGeometry(0.22, 0.22, 4.4), lam(0x6b4a2a));
+  keel.position.set(0, -0.1, 0.3); g.add(keel);
+  const tail = new THREE.Mesh(new THREE.BoxGeometry(2.4, 0.1, 1.1), lam(0xc94f3d, { side: THREE.DoubleSide }));
+  tail.position.set(0, 0.05, -2.1); g.add(tail);
+  const banner = new THREE.Mesh(new THREE.BoxGeometry(0.08, 1.5, 0.5), lam(0xffd98c));
+  banner.position.set(0, -0.9, -2.1); g.add(banner);
+  g.visible = false;
+  return { group: g, banner };
 }

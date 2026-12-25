@@ -1,8 +1,9 @@
 // terrain.js — Embervale's landform: one analytic height function shared by
 // the mesh, the player, the horse, the boat and every prop, so nothing floats.
-// A dome island with a snow peak, a lake basin, level ground at each landmark
-// and sandy road ribbons that follow the curves in places.js.
-import { PLACES, ROADS, roadPoint, place } from './places.js';
+// A dome island with a snow peak, a lake basin, a saltmarsh, level ground at
+// each of the fourteen landmarks, six district biomes painted into the vertex
+// colours, and sandy road ribbons that follow the curves in places.js.
+import { PLACES, ROADS, roadPoint, place, districtOf } from './places.js';
 
 const gauss = (x, z, cx, cz, r, h) => h * Math.exp(-((x - cx) ** 2 + (z - cz) ** 2) / (r * r));
 function rawHeight(x, z) {
@@ -13,7 +14,9 @@ function rawHeight(x, z) {
   h += gauss(x, z, -196, -104, 78, 58);                             // Mount Cinder
   h += gauss(x, z, -120, -170, 90, 20);                             // north ridge
   h += gauss(x, z, 190, -40, 80, 14);                               // east headland
+  h += gauss(x, z, 40, -150, 70, 9);                                // skybridge rise
   h -= gauss(x, z, 150, -128, 62, 17);                              // shrine lake basin
+  h -= gauss(x, z, -150, 168, 74, 9);                               // saltmarsh basin
   h -= gauss(x, z, 235, 215, 90, 10);                               // south-east shore
   return h;
 }
@@ -35,14 +38,30 @@ export const padHeight = id => pads.find(p => p.id === id)?.h ?? groundHeight(pl
 
 const C = (hex) => new THREE.Color(hex);
 const SAND = C(0xe8d29a), GRASS = C(0x69a84f), MEADOW = C(0x8fbf5e), FOREST = C(0x3f7d43),
-      ROCK = C(0x8a8378), SNOW = C(0xf4f7fa), LAKEBED = C(0x9a8a68), CLIFF = C(0x77685a);
+      ROCK = C(0x8a8378), SNOW = C(0xf4f7fa), LAKEBED = C(0x9a8a68), CLIFF = C(0x77685a),
+      MARSH = C(0x5e8a6a), WHEAT = C(0xd9b95e), CRYSTAL = C(0xa8d8e0), EMBER = C(0xb87a52);
+// District biomes: each of the six districts tints its ground so crossing the
+// island reads as crossing country — pinewood dark, marsh grey-green, wheat
+// gold around the farm and mill, crystal-pale by the shrine lakes, ember-red
+// in the quarry highlands.
+const BIOME = {
+  vale: null, highlands: EMBER, north: C(0x5e8a5a),
+  lakes: CRYSTAL, coast: SAND, pinewood: FOREST,
+};
 function terrainColor(x, z, h, slope, out) {
   const n = 0.5 + 0.5 * Math.sin(x * 0.35 + z * 0.29) * Math.sin(x * 0.07 - z * 0.11);
   if (h < 0.4) out.copy(LAKEBED);
   else if (h < 2.0) out.copy(SAND);
   else if (h > 46) out.copy(SNOW);
   else if (h > 34) out.copy(ROCK).lerp(SNOW, (h - 34) / 12);
-  else out.copy(GRASS).lerp(MEADOW, n).lerp(FOREST, Math.max(0, n - 0.45));
+  else {
+    out.copy(GRASS).lerp(MEADOW, n).lerp(FOREST, Math.max(0, n - 0.45));
+    const biome = BIOME[districtOf(x, z).id];
+    if (biome) out.lerp(biome, 0.42);
+    if (Math.hypot(x + 150, z - 168) < 78 && h < 7) out.lerp(MARSH, 0.65);       // saltmarsh
+    if (Math.hypot(x - 72, z - 18) < 58 || Math.hypot(x + 158, z - 26) < 52) out.lerp(WHEAT, 0.4); // farm + mill fields
+    if (Math.hypot(x - 150, z + 128) < 70 && h < 12) out.lerp(CRYSTAL, 0.35);   // shrine shore
+  }
   if (slope > 0.55 && h > 2) out.lerp(CLIFF, Math.min(1, (slope - 0.55) * 1.6));
   return out;
 }
@@ -112,7 +131,7 @@ export function buildWater(scene) {
   for (let i = 0; i < 26; i++) { const y = Math.random() * 128; g.beginPath(); g.moveTo(Math.random() * 60, y); g.lineTo(50 + Math.random() * 78, y + 3); g.stroke(); }
   const tex = new THREE.CanvasTexture(cv);
   tex.wrapS = tex.wrapT = THREE.RepeatWrapping; tex.repeat.set(46, 46);
-  const mat = new THREE.MeshPhongMaterial({ map: tex, transparent: true, opacity: 0.86, shininess: 160, specular: 0xbfe8ff });
+  const mat = new THREE.MeshPhongMaterial({ map: tex, transparent: true, opacity: 0.86, shininess: 55, specular: 0x4a6a7a });
   const sea = new THREE.Mesh(new THREE.CircleGeometry(900, 48), mat);
   sea.rotation.x = -Math.PI / 2; sea.position.y = 0; scene.add(sea);
   return { sea, tex };

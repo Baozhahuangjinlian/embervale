@@ -1,6 +1,8 @@
-// landmarks.js — the six places you can see from across the island: village,
-// lighthouse, windmill, castle, shrine, harbour, each with a beacon pillar
-// the quest road relights, a floating name, and the forests between them.
+// landmarks.js — the fourteen places you can see from across the island:
+// village, lighthouse, windmill, castle, shrine, harbour, observatory, ruins,
+// quarry, lodge, chapel, farm and market under Mount Cinder, twelve of them
+// with a beacon pillar the letter-road relights, a floating name, and the
+// forests, marsh reeds, crystal clusters and fences between them.
 import { PLACES, place, distToRoads } from './places.js';
 import { groundHeight, padHeight } from './terrain.js';
 
@@ -64,16 +66,19 @@ function beaconPillar() {
 
 export function buildLandmarks(scene, lanternSpots) {
   const beacons = {}, flags = [], anim = {};
+  const q = new THREE.Quaternion(), sc = new THREE.Vector3(), pv = new THREE.Vector3();
   const at = (id, obj, dx = 0, dz = 0, dy = 0) => {
     const p = place(id);
     obj.position.set(p.x + dx, padHeight(id) + dy, p.z + dz);
     scene.add(obj); return obj;
   };
   for (const p of PLACES) {
+    if (p.beacon) {
+      const b = beaconPillar();
+      at(p.id, b.group, 9, -7);
+      beacons[p.id] = b;
+    }
     if (p.id === 'peak') continue;
-    const b = beaconPillar();
-    at(p.id, b.group, 9, -7);
-    beacons[p.id] = b;
     const label = nameSprite(`${p.icon} ${p.name}`, p.color);
     label.position.set(p.x, padHeight(p.id) + 26, p.z);
     scene.add(label);
@@ -119,9 +124,9 @@ export function buildLandmarks(scene, lanternSpots) {
   lampRoom.material = lam(0xffe2a0, { emissive: 0xffb84d }); lh.add(lampRoom);
   lh.add(cone(2.7, 2.6, 0x3a4654, 0, 32.4, 0, 12));
   const beamPivot = new THREE.Group(); beamPivot.position.y = 29.8;
-  const beam = new THREE.Mesh(new THREE.ConeGeometry(6, 95, 16, 1, true),
-    new THREE.MeshBasicMaterial({ color: 0xffdf9a, transparent: true, opacity: 0.16, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide }));
-  beam.rotation.z = Math.PI / 2 - 0.06; beam.position.x = 47; beamPivot.add(beam); lh.add(beamPivot);
+  const beam = new THREE.Mesh(new THREE.ConeGeometry(3.4, 72, 16, 1, true),
+    new THREE.MeshBasicMaterial({ color: 0xffdf9a, transparent: true, opacity: 0.13, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide }));
+  beam.rotation.z = Math.PI / 2 - 0.06; beam.position.x = 36; beamPivot.add(beam); lh.add(beamPivot);
   anim.lighthouseBeam = beamPivot;
   at('lighthouse', lh, -4, -4);
   at('lighthouse', house(7, 4.6, 6, 0xf2e3c2, 0xc94f3d), 10, 8);
@@ -209,6 +214,220 @@ export function buildLandmarks(scene, lanternSpots) {
   at('harbor', house(9, 5.4, 7, 0xe8f0ee, 0x3d7a8a), -15, -6);
   at('harbor', house(7, 4.6, 6, 0xf2e3c2, 0x3d7ac9), 13, -11);
 
+  // ---- Emberfall Observatory: stone tower, turning dome, brass telescope
+  const ob = new THREE.Group();
+  ob.add(cyl(5.2, 6.4, 17, 0x8a94a8, 0, 8.5, 0, 14));
+  ob.add(cyl(6.6, 6.6, 1.2, 0x6a7688, 0, 17.6, 0, 14));
+  const dome = new THREE.Mesh(new THREE.SphereGeometry(5.6, 18, 10, 0, Math.PI * 2, 0, Math.PI / 2),
+    lam(0x4a5a8a));
+  dome.position.y = 18.2; dome.castShadow = true; ob.add(dome);
+  const scope = new THREE.Group(); scope.position.set(0, 20.5, 0); scope.rotation.z = -0.62;
+  const tube = cyl(0.85, 1.15, 11, 0xc9a24d, 0, 3.4, 0, 12); scope.add(tube);
+  scope.add(cyl(1.3, 1.3, 0.8, 0x8fe3ff, 0, 9.1, 0, 12));
+  ob.add(scope); anim.observatoryScope = scope;
+  ob.add(box(2, 3.6, 0.3, 0x3d2c1c, 0, 1.8, 6.1));
+  const obWin = lam(0xa8c8ff, { emissive: 0x3a5a8a });
+  for (let i = 0; i < 5; i++) {
+    const win = new THREE.Mesh(new THREE.BoxGeometry(1.1, 1.6, 0.2), obWin);
+    const a = i * 1.26;
+    win.position.set(Math.sin(a) * 5.9, 6 + i * 2.4, Math.cos(a) * 5.9);
+    win.rotation.y = a; ob.add(win);
+  }
+  at('observatory', ob, -3, -3);
+  at('observatory', house(6.5, 4.4, 5.5, 0xe8ecf4, 0x4a5a8a), 12, 7);
+
+  // ---- Skybridge Ruins: two broken arches, fallen spans, standing columns
+  const ru = new THREE.Group();
+  for (const sx of [-15, 15]) {
+    ru.add(box(4.5, 21, 5, 0xb8ac94, sx, 10.5, 0));
+    ru.add(box(6, 2, 6.4, 0x9a8f78, sx, 21.8, 0));
+    const stub = box(11, 1.8, 4.2, 0xc4b89e, sx - Math.sign(sx) * 6.5, 21.4, 0);
+    stub.rotation.z = Math.sign(sx) * 0.13; ru.add(stub);
+  }
+  for (let i = 0; i < 7; i++) {
+    const cx = -18 + i * 6, ch = 4 + (i % 3) * 2.6;
+    ru.add(cyl(1.05, 1.25, ch, 0xcabfa4, cx, ch / 2, 11 + (i % 2) * 3, 10));
+    if (i % 2 === 0) {
+      const fallen = cyl(1.0, 1.0, 6.5, 0xb8ac94, cx + 2, 1.0, 16, 10);
+      fallen.rotation.z = Math.PI / 2; fallen.rotation.y = i; ru.add(fallen);
+    }
+  }
+  const span = box(15, 1.7, 4.2, 0xb0a48c, 0, 2.2, -4);
+  span.rotation.z = 0.2; span.rotation.y = 0.4; ru.add(span);
+  at('ruins', ru, 0, -2);
+
+  // ---- Ember Quarry: terraced pit, crane, ember seams, ore carts
+  const qu = new THREE.Group();
+  for (let i = 0; i < 4; i++) {
+    const ring = cyl(17 - i * 3.4, 18.5 - i * 3.4, 2.6, [0x9a7a62, 0x8a6a54, 0x7d5f4a, 0x6e5340][i], 0, 1.3 + i * 0.4, 0, 18);
+    qu.add(ring);
+  }
+  const emberMat = lam(0xff8a3c, { emissive: 0xcc4d12 });
+  for (let i = 0; i < 14; i++) {
+    const a = rnd() * Math.PI * 2, r = 6 + rnd() * 10;
+    const seam = new THREE.Mesh(new THREE.OctahedronGeometry(0.55 + rnd() * 0.5), emberMat);
+    seam.position.set(Math.cos(a) * r, 3.4 + rnd() * 1.6, Math.sin(a) * r);
+    qu.add(seam);
+  }
+  const crane = new THREE.Group(); crane.position.set(13, 0, -9);
+  crane.add(box(0.7, 17, 0.7, 0x6b4a2a, 0, 8.5, 0));
+  const jib = box(15, 0.6, 0.6, 0x8a6238, -5.5, 16.4, 0); jib.rotation.z = 0.1; crane.add(jib);
+  crane.add(box(0.16, 8.5, 0.16, 0x3d2c1c, -11.5, 12, 0));
+  crane.add(box(2.6, 2, 2.6, 0x9a8a7a, -11.5, 7.2, 0));
+  qu.add(crane); anim.quarryCrane = crane;
+  for (let i = 0; i < 3; i++) {
+    const cart = new THREE.Group();
+    cart.add(box(3.2, 1.5, 2.2, 0x5a6068, 0, 1.15, 0));
+    cart.add(box(2.7, 0.8, 1.8, 0xff8a3c, 0, 2.1, 0));
+    for (const [wx, wz] of [[-1.1, 0.85], [1.1, 0.85], [-1.1, -0.85], [1.1, -0.85]])
+      cart.add(cyl(0.42, 0.42, 0.24, 0x3a3f46, wx, 0.42, wz, 10));
+    cart.position.set(-14 + i * 7, 0, 13 + (i % 2) * 3);
+    cart.rotation.y = 0.4 + i * 0.3;
+    qu.add(cart);
+  }
+  at('quarry', qu, 0, 0);
+
+  // ---- Pinewatch Lodge: log cabin, watch platform, woodpile, totem
+  const lo = new THREE.Group();
+  lo.add(box(11, 5.6, 8, 0x7a5a38, 0, 2.8, 0));
+  const loRoof = cone(8.6, 4.6, 0x4a6b3a, 0, 7.9, 0, 4);
+  loRoof.rotation.y = Math.PI / 4; loRoof.scale.set(1.28, 1, 0.94); lo.add(loRoof);
+  lo.add(box(1.8, 3.2, 0.3, 0x4a3420, 0, 1.6, 4.1));
+  const loWin = lam(0xffd98c, { emissive: 0xcc8a2a });
+  for (const sx of [-3.4, 3.4]) {
+    const win = new THREE.Mesh(new THREE.BoxGeometry(1.5, 1.5, 0.18), loWin);
+    win.position.set(sx, 3.2, 4.05); lo.add(win);
+  }
+  lo.add(cyl(0.7, 0.85, 3.4, 0x9a8a7a, 3.8, 8.6, -1.5, 8)); // chimney
+  const platform = new THREE.Group(); platform.position.set(11, 0, -4);
+  for (const [px, pz] of [[-2, -2], [2, -2], [-2, 2], [2, 2]])
+    platform.add(cyl(0.32, 0.4, 13, 0x6b4a2a, px, 6.5, pz, 7));
+  platform.add(box(6.4, 0.5, 6.4, 0x8a6238, 0, 13.2, 0));
+  platform.add(cone(5.4, 3, 0x4a6b3a, 0, 16.4, 0, 4));
+  lo.add(platform);
+  for (let i = 0; i < 12; i++) { // woodpile: logs stacked beside the lodge door
+    const log = cyl(0.42, 0.42, 3.4, 0x9a7648, -8.5 + (i % 4) * 0.95, 0.45 + Math.floor(i / 4) * 0.85, 3.4, 8);
+    log.rotation.x = Math.PI / 2;
+    lo.add(log);
+  }
+  const totem = cyl(0.85, 1.05, 8.5, 0x8a5a34, -9, 4.25, -5, 9); lo.add(totem);
+  lo.add(box(2.6, 0.5, 0.4, 0xc94f3d, -9, 7.6, -5));
+  lo.add(box(2.1, 0.45, 0.4, 0x3d7ac9, -9, 6.2, -5));
+  at('lodge', lo, 0, -2);
+
+  // ---- Saltmarsh Chapel: white chapel, bell tower, reed beds, boardwalk
+  const ch = new THREE.Group();
+  ch.add(box(8.5, 6.4, 12, 0xf4f0e4, 0, 3.2, 0));
+  const chRoof = cone(7.6, 4.8, 0x5e8a7a, 0, 8.8, 0, 4);
+  chRoof.rotation.y = Math.PI / 4; chRoof.scale.set(0.82, 1, 1.16); ch.add(chRoof);
+  ch.add(box(3.4, 13, 3.4, 0xece6d4, 0, 6.5, 7.4));
+  ch.add(cone(3.1, 4.6, 0x4a7a68, 0, 15.2, 7.4, 4));
+  const bellMesh = cyl(0.75, 1.05, 1.5, 0xc9a24d, 0, 11.6, 7.4, 10); ch.add(bellMesh);
+  anim.chapelBell = bellMesh;
+  ch.add(box(0.28, 2.6, 0.28, 0xffd98c, 0, 18.6, 7.4));
+  ch.add(box(1.7, 0.28, 0.28, 0xffd98c, 0, 18.9, 7.4));
+  const chWin = lam(0xa8e6d8, { emissive: 0x2a7a68 });
+  for (const sx of [-4.3, 4.3]) for (let i = 0; i < 3; i++) {
+    const win = new THREE.Mesh(new THREE.BoxGeometry(0.18, 2.6, 1.2), chWin);
+    win.position.set(sx, 3.6, -3.6 + i * 3.6); ch.add(win);
+  }
+  at('chapel', ch, 0, -2);
+  const reeds = new THREE.InstancedMesh(new THREE.ConeGeometry(0.3, 3.1, 5), lam(0x6a9a6e), 380);
+  for (let i = 0; i < 380; i++) {
+    const a = rnd() * Math.PI * 2, r = 18 + rnd() * 62;
+    const x = place('chapel').x + Math.cos(a) * r, z = place('chapel').z + 12 + Math.sin(a) * r * 0.8;
+    m4.makeTranslation(x, Math.max(groundHeight(x, z), -0.4) + 1.3, z);
+    reeds.setMatrixAt(i, m4);
+  }
+  scene.add(reeds);
+
+  // ---- Foxglove Farm: red barn, silo, fenced fields, hay bales, scarecrow
+  const fa = new THREE.Group();
+  fa.add(box(12, 7, 9, 0xb04a38, 0, 3.5, 0));
+  const faRoof = cone(9.4, 5.2, 0x6e3a2c, 0, 9.6, 0, 4);
+  faRoof.rotation.y = Math.PI / 4; faRoof.scale.set(1.26, 1, 0.96); fa.add(faRoof);
+  fa.add(box(4.4, 5, 0.35, 0x8a3a2c, 0, 2.5, 4.6));
+  fa.add(box(4.4, 0.5, 0.4, 0xf2e3c2, 0, 5.1, 4.6));
+  const silo = cyl(2.6, 2.6, 13, 0xc8ccd2, 9.5, 6.5, -2, 14); fa.add(silo);
+  fa.add(cone(3.1, 2.8, 0x8a94a8, 9.5, 14.4, -2, 14));
+  at('farm', fa, -4, -4);
+  at('farm', house(8, 5.2, 6.5, 0xf6ead2, 0xc46a35), 13, 8);
+  const farmP = place('farm');
+  for (let i = 0; i < 26; i++) { // fence posts around two fields
+    const fx = farmP.x - 26 + i * 2.15;
+    for (const fz of [farmP.z + 20, farmP.z + 38]) {
+      const post = box(0.32, 1.7, 0.32, 0x8a6238, fx, groundHeight(fx, fz) + 0.85, fz);
+      scene.add(post);
+    }
+  }
+  for (const fz of [farmP.z + 20, farmP.z + 38]) {
+    const rail = box(55, 0.24, 0.24, 0xa87948, farmP.x, groundHeight(farmP.x, fz) + 1.35, fz);
+    scene.add(rail);
+  }
+  for (let i = 0; i < 9; i++) {
+    const hx = farmP.x - 22 + rnd() * 46, hz = farmP.z + 24 + rnd() * 11;
+    const bale = cyl(1.5, 1.5, 2.2, 0xe0c05e, hx, groundHeight(hx, hz) + 1.5, hz, 12);
+    bale.rotation.x = Math.PI / 2; bale.rotation.y = rnd() * 3;
+    scene.add(bale);
+  }
+  const scare = new THREE.Group();
+  scare.add(cyl(0.16, 0.16, 4.4, 0x6b4a2a, 0, 2.2, 0, 6));
+  scare.add(box(3.4, 0.24, 0.24, 0x6b4a2a, 0, 3.5, 0));
+  scare.add(box(1.3, 1.9, 0.7, 0x3d7ac9, 0, 2.9, 0));
+  scare.add(cone(0.85, 0.9, 0xe0b84d, 0, 4.55, 0, 10));
+  scare.position.set(farmP.x + 6, groundHeight(farmP.x + 6, farmP.z + 29), farmP.z + 29);
+  scene.add(scare);
+  const foxgloves = new THREE.InstancedMesh(new THREE.ConeGeometry(0.3, 1.5, 6),
+    lam(0xd96aa8, { emissive: 0x5e2440 }), 300);
+  for (let i = 0; i < 300; i++) {
+    const a = rnd() * Math.PI * 2, r = 15 + rnd() * 40;
+    const x = farmP.x + Math.cos(a) * r, z = farmP.z + Math.sin(a) * r;
+    m4.makeTranslation(x, groundHeight(x, z) + 0.68, z);
+    foxgloves.setMatrixAt(i, m4);
+  }
+  scene.add(foxgloves);
+
+  // ---- Tidepool Market: striped stalls, tide pools, crates, bunting poles
+  const mk = place('market');
+  const awnCols = [0xc94f3d, 0x3d7ac9, 0xe0a83c, 0x5aa860, 0xc93d8a, 0x3d9ab5, 0xe07a3c, 0x7a5ac9];
+  for (let i = 0; i < 8; i++) {
+    const a = (i / 8) * Math.PI * 2 + 0.4;
+    const sx = mk.x + Math.cos(a) * 15, sz = mk.z + Math.sin(a) * 13;
+    const stall = new THREE.Group();
+    stall.add(box(5, 1.7, 3, 0x8a6238, 0, 0.85, 0));
+    const awn = box(6, 0.2, 4.2, awnCols[i], 0, 3.9, 0); awn.rotation.x = 0.18; stall.add(awn);
+    const awn2 = box(6, 0.2, 1.4, 0xfff3d6, 0, 4.02, 1.1); awn2.rotation.x = 0.18; stall.add(awn2);
+    for (const px of [-2.7, 2.7]) stall.add(box(0.24, 3.9, 0.24, 0x6b4a2a, px, 1.95, 1.7));
+    for (let j = 0; j < 6; j++)
+      stall.add(box(0.72, 0.72, 0.72, [0xe07a3c, 0xc93d5a, 0x8fbf5e, 0xffd76a][j % 4], -1.9 + j * 0.78, 2.05, 0.4));
+    stall.position.set(sx, groundHeight(sx, sz), sz);
+    stall.rotation.y = -a + Math.PI / 2;
+    scene.add(stall);
+  }
+  for (let i = 0; i < 6; i++) { // tide pools: glassy discs in the sand
+    const px = mk.x - 26 + i * 11, pz = mk.z + 24 + (i % 2) * 7;
+    const pool = new THREE.Mesh(new THREE.CircleGeometry(3.4 + (i % 3), 18),
+      lam(0x6fc3d8, { emissive: 0x1d4f63, transparent: true, opacity: 0.9 }));
+    pool.rotation.x = -Math.PI / 2;
+    pool.position.set(px, Math.max(groundHeight(px, pz), 0.15) + 0.12, pz);
+    scene.add(pool);
+  }
+  at('market', house(8, 5, 6.5, 0xf2e3c2, 0x3d9ab5), -17, -9);
+
+  // ---- Crystal clusters around the shrine lakes and observatory shore
+  const crystals = new THREE.InstancedMesh(new THREE.OctahedronGeometry(0.8),
+    lam(0x8fe3ff, { emissive: 0x2a7a9c, transparent: true, opacity: 0.92 }), 130);
+  for (let i = 0; i < 130; i++) {
+    const c = i < 80 ? place('shrine') : place('observatory');
+    const a = rnd() * Math.PI * 2, r = 23 + rnd() * 36;
+    const x = c.x + Math.cos(a) * r, z = c.z + Math.sin(a) * r;
+    const s = 0.28 + rnd() * 0.75;
+    q.setFromAxisAngle(pv.set(rnd() - 0.5, 1, rnd() - 0.5).normalize(), rnd() * 0.7);
+    m4.compose(new THREE.Vector3(x, groundHeight(x, z) + 0.7 * s, z), q, sc.set(s, s * 1.9, s));
+    crystals.setMatrixAt(i, m4);
+  }
+  scene.add(crystals);
+
   // ---- Road lanterns: dark until their road is remembered
   const lanternMat = lam(0x8a7a5a, { emissive: 0x201408 });
   const lanterns = new THREE.InstancedMesh(new THREE.OctahedronGeometry(0.4), lanternMat, lanternSpots.length);
@@ -228,13 +447,12 @@ export function buildLandmarks(scene, lanternSpots) {
     if (h < 2.4 || h > 38) continue;
     if (distToRoads(x, z) < 8.5) continue;
     if (PLACES.some(p => Math.hypot(x - p.x, z - p.z) < p.flat * 0.92)) continue;
-    if (Math.hypot(x + 70, z - 2) < 21 || Math.hypot(x + 88, z + 12) < 17) continue; // cover viewpoint clearing
+    if (Math.hypot(x - 24, z - 112) < 27) continue; // cover viewpoint clearing (village->harbor road)
     treeSpots.push({ x, z, h, s: 0.72 + rnd() * 0.72, pine: rnd() < 0.62 });
   }
   const trunks = new THREE.InstancedMesh(new THREE.CylinderGeometry(0.32, 0.5, 3.2, 6), lam(0x6b4a2a), treeSpots.length);
   const pines = new THREE.InstancedMesh(new THREE.ConeGeometry(2.15, 7.6, 8), lam(0x2f6b3a), treeSpots.length);
   const oaks = new THREE.InstancedMesh(new THREE.IcosahedronGeometry(2.45, 1), lam(0x4d8a3d), treeSpots.length);
-  const q = new THREE.Quaternion(), sc = new THREE.Vector3(), pv = new THREE.Vector3();
   treeSpots.forEach((t, i) => {
     q.setFromAxisAngle(pv.set(0, 1, 0), rnd() * 6.28);
     m4.compose(new THREE.Vector3(t.x, t.h + 1.6 * t.s, t.z), q, sc.set(t.s, t.s, t.s));

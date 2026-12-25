@@ -1,8 +1,9 @@
 // hud.js — the map that matches the world: minimap and big map are painted
 // from the same height function and road curves the 3D island uses, with the
-// golden route to the current letter drawn over them. Plus compass, dialogue
-// and toasts.
-import { PLACES, ROADS, roadPoint, ISLAND_R } from './places.js';
+// golden route to the current letter drawn over them. Plus compass, dialogue,
+// toasts, the always-visible count strip (14 landmarks · 12 beacons · 36
+// shards · 12 relics · 24 quests) and the rival courier's dual progress bar.
+import { PLACES, ROADS, DISTRICTS, roadPoint, ISLAND_R } from './places.js';
 import { groundHeight } from './terrain.js';
 
 const $ = id => document.getElementById(id);
@@ -62,14 +63,36 @@ export function drawMap(canvas, state, big) {
     const lit = state.lit.has(p.id);
     g.fillStyle = lit ? '#ffd98c' : 'rgba(20,30,44,.85)';
     g.strokeStyle = p.color; g.lineWidth = big ? 2.4 : 1.6;
-    g.beginPath(); g.arc(px, py, big ? 13 : 8.5, 0, 7); g.fill(); g.stroke();
+    g.beginPath(); g.arc(px, py, big ? 12 : 8, 0, 7); g.fill(); g.stroke();
     g.fillStyle = lit ? '#7a4a12' : p.color;
-    g.font = `${big ? 16 : 11}px Georgia`; g.textAlign = 'center';
-    g.fillText(p.icon, px, py + (big ? 5.5 : 4));
+    g.font = `${big ? 15 : 10.5}px Georgia`; g.textAlign = 'center';
+    g.fillText(p.icon, px, py + (big ? 5 : 3.6));
     if (big) {
-      g.fillStyle = '#fff8ea'; g.font = 'bold 19px Georgia';
+      g.fillStyle = '#fff8ea'; g.font = 'bold 16.5px Georgia';
       g.shadowColor = '#000'; g.shadowBlur = 5;
-      g.fillText(p.name, px, py - 20); g.shadowBlur = 0;
+      g.fillText(p.name, px, py - 18); g.shadowBlur = 0;
+    }
+  }
+  if (big) {
+    // District names painted across their country, like an old atlas.
+    g.textAlign = 'center';
+    for (const d of DISTRICTS) {
+      const [px, py] = toPx(d.x, d.z);
+      g.fillStyle = 'rgba(255,243,214,.82)';
+      g.font = 'italic bold 21px Georgia';
+      g.shadowColor = 'rgba(0,0,0,.65)'; g.shadowBlur = 6;
+      g.fillText(d.name.toUpperCase(), px, py);
+      g.shadowBlur = 0;
+    }
+    // The rival courier's position, a blue diamond racing the same roads.
+    if (state.rival) {
+      const [rx, ry] = toPx(state.rival.x, state.rival.z);
+      g.fillStyle = '#5eb2ff'; g.strokeStyle = '#fff'; g.lineWidth = 2;
+      g.beginPath();
+      g.moveTo(rx, ry - 10); g.lineTo(rx + 8, ry); g.lineTo(rx, ry + 10); g.lineTo(rx - 8, ry);
+      g.closePath(); g.fill(); g.stroke();
+      g.fillStyle = '#cfe8ff'; g.font = 'bold 15px Georgia';
+      g.fillText('Wren', rx, ry - 15);
     }
   }
   // Hero arrow, pointing the way she faces.
@@ -80,8 +103,8 @@ export function drawMap(canvas, state, big) {
   g.beginPath(); g.moveTo(0, -s); g.lineTo(s * 0.72, s); g.lineTo(0, s * 0.45); g.lineTo(-s * 0.72, s);
   g.closePath(); g.fill(); g.stroke(); g.restore();
   if (big) {
-    g.fillStyle = '#ffe9bd'; g.font = 'italic 18px Georgia'; g.textAlign = 'center';
-    g.fillText('✦ lit beacons glow gold · ✉ follow the golden route · the island remembers every road you walk ✦', size / 2, size - 14);
+    g.fillStyle = '#ffe9bd'; g.font = 'italic 17px Georgia'; g.textAlign = 'center';
+    g.fillText('✦ 14 landmarks · 6 districts · 12 beacons · 36 shards · 12 relics · 24 quests ✦', size / 2, size - 14);
     g.font = 'bold 26px Georgia'; g.fillText('N ↑', size - 44, 40);
   }
 }
@@ -133,7 +156,37 @@ export function showPrompt(html) {
 }
 export function setObjective(html, beacons, shards, clock) {
   $('objective').innerHTML = html;
-  $('beacons').textContent = `✦ Beacons lit ${beacons}/6`;
-  $('shards').textContent = `★ Star shards ${shards}/12`;
+  $('beacons').textContent = `✦ Beacons lit ${beacons}/12`;
+  $('shards').textContent = `★ Star shards ${shards}/36`;
   $('clock').textContent = clock;
+}
+
+// The count strip: the whole game's depth in one line, on every frame.
+export function setCounts(c) {
+  $('counts').innerHTML =
+    `⌂ Landmarks <b>${c.landmarks}/14</b> · ✦ Beacons <b>${c.beacons}/12</b> · ` +
+    `✉ Letters <b>${c.letters}/12</b> · ⚑ Errands <b>${c.errands}/12</b> · ` +
+    `★ Shards <b>${c.shards}/36</b> · ✧ Relics <b>${c.relics}/12</b> · ` +
+    `🗺 Districts <b>${c.districts}/6</b>`;
+}
+
+// Dual progress bar: you vs Wren on the twelve-letter road.
+export function setRivalBar(you, wren) {
+  $('rivalYou').style.width = `${(you / 12) * 100}%`;
+  $('rivalWren').style.width = `${(wren / 12) * 100}%`;
+  $('rivalLabel').innerHTML =
+    `✉ LETTER-ROAD RACE — You <b>${you}/12</b> · Wren <b>${wren}/12</b>` +
+    (you > wren ? ' · <span style="color:#ffd98c">you lead!</span>'
+      : wren > you ? ' · <span style="color:#8fc8ff">Wren leads — gallop!</span>' : ' · neck and neck');
+}
+
+// Choice dialogue: two numbered options with their consequences spelled out.
+export function showChoice(who, prompt, options) {
+  const el = $('dialogue');
+  el.querySelector('.who').textContent = who;
+  el.querySelector('.line').innerHTML = prompt + '<div class="choices">' +
+    options.map(o => `<div class="choice"><b>${o.key}</b> ${o.label} <span>— ${o.detail}</span></div>`).join('') +
+    '</div>';
+  el.querySelector('.next').textContent = 'press 1 or 2 to choose';
+  el.style.display = 'block';
 }
